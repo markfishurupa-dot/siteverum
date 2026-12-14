@@ -5,7 +5,7 @@ sidebar:
   order: 1
 ---
 
-SiteVerum 2.1 runs modules against a processed survey. Modules can produce quality reports, GIS layers for map review, and other declared outputs. Each survey has its own module execution history.
+SiteVerum runs modules against a processed survey. Modules can produce quality reports, GIS layers for map review, and other declared outputs. Each survey has its own module execution history.
 
 ## Start the module-enabled portal
 
@@ -31,4 +31,5 @@ Open **http://127.0.0.1:18090** and sign in as `admin` using the generated `SV_A
 
 - [Electrical Poles Detection](/siteverum/modules/electrical-poles/) estimates pole locations from photos and produces reviewable GIS features with evidence.
 - [Survey QA](/siteverum/modules/survey-qa/) reports frame totals, missing bearings, and optional counts by recording.
+- [Privacy Protection](/siteverum/modules/privacy-protection/) detects faces and licence plates locally and lets you review and approve redacted photos before publication. Requires the SiteVerum 2.2 preview.
 - [Create and install a custom module](/siteverum/modules/create/) using the ZIP format and execution contract.
