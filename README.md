@@ -43,9 +43,17 @@ On Linux, the repository also includes `bash ./setup.sh`; native-Linux clean-ins
 
 **[Full Windows/Linux installation guide](https://markfishurupa-dot.github.io/siteverum/start/install/)** includes troubleshooting, storage, and stop/restart instructions. The default installation binds to the host loopback interface, not the public Internet.
 
-## Processing modules
+## Modules
 
-SiteVerum 2.2 adds [Privacy Protection installation and illustrated usage guide](docs/privacy-protection.md), an installable module that redacts faces and licence plates before approved photos are published or exported. The module-enabled Windows setup uses port 18090. See the [illustrated module guides](https://markfishurupa-dot.github.io/siteverum/modules/), [operator guide](docs/modular-processing.md) and [module contract](docs/contracts/streetview-module-api-v1.md).
+Extend the portal with installable ZIP modules. Open a processed survey and use **Additional Processing** to run a module.
+
+| Module | What it does |
+| --- | --- |
+| [Survey QA](https://markfishurupa-dot.github.io/siteverum/modules/survey-qa/) | Reports frame totals, missing bearings, and counts by recording. |
+| [Electrical Poles Detection](https://markfishurupa-dot.github.io/siteverum/modules/electrical-poles/) | Detects poles and produces GIS features with photo evidence for map review. |
+| [Privacy Protection](https://markfishurupa-dot.github.io/siteverum/modules/privacy-protection/) | Detects faces and licence plates locally and lets you review and approve redacted photos for publication. Available in the SiteVerum 2.2 preview. |
+
+See the [modules catalog](https://markfishurupa-dot.github.io/siteverum/modules/) for setup, the [operator guide](docs/modular-processing.md) for deployment details, or the [module contract](docs/contracts/streetview-module-api-v1.md) to build your own.
 
 ## Capture and process your first survey
 
