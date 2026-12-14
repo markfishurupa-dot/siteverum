@@ -9,7 +9,8 @@ import time
 
 from psycopg.types.json import Jsonb
 
-from module_processing import contracts as c
+from module_processing import contracts as c, privacy
+from privacy_images import MODULE
 from module_processing.results import copy_output, register
 from module_processing.storage import INBOX, MODELS, OUTBOX, POLE_MODELS, RESULTS, TEMP_RESULTS, TEMP_SECONDS, package_path, result_root
 from runtime import connect, run_path
@@ -59,21 +60,29 @@ def stage(db, run, path):
         shutil.copyfile(source / name, input_path / name)
     frames = {}
     total = 0
-    rows = db.execute("""SELECT sequence,properties,ST_X(geom) AS lon,ST_Y(geom) AS lat
-                      FROM frames WHERE job=%s ORDER BY sequence LIMIT 20001""", (run["source_job"],)).fetchall()
+    private = run["module_id"] == MODULE
+    rows = privacy.rows_for_job(db, run["source_job"], run.get("photo_selection") if private else None)
+    previous = privacy.stage_frames(db, run) if private else {}
     c.require(len(rows) <= 20000, "Module input exceeds 20,000 frames")
     for frame in rows:
         props = frame["properties"]
         image = props.get("image_path")
         c.require(c.matches(c.PHOTO, image), "Invalid source image reference")
         original = source / image
-        c.require(original.is_file() and not original.is_symlink(), f"Missing source photo {image}")
-        total += original.stat().st_size
-        c.require(total <= c.INPUT_LIMIT, "Module image inputs exceed 2 GiB")
-        target = input_path / image
-        shutil.copyfile(original, target)
+        exists = original.is_file() and not original.is_symlink() and not original.parent.is_symlink()
+        c.require(exists or private, f"Missing source photo {image}")
+        checksum = c.digest(original) if private and exists else None
+        reuse = privacy.reusable(run, previous.get(frame["sequence"]), checksum) if private else None
+        if exists and not reuse:
+            total += original.stat().st_size
+            c.require(total <= c.INPUT_LIMIT, "Module image inputs exceed 2 GiB")
+            target = input_path / image
+            shutil.copyfile(original, target)
+            checksum = c.digest(target)
         frames[frame["sequence"]] = {**props, "sequence": frame["sequence"], "lon": frame["lon"],
-                                     "lat": frame["lat"], "sha256": c.digest(target)}
+                                     "lat": frame["lat"], "sha256": checksum}
+        if reuse:
+            frames[frame["sequence"]]["privacy_reuse"] = reuse
     c.write_json(input_path / "manifest.json", {
         "contract": c.INPUT, "survey": str(run["survey"]), "source_job": str(run["source_job"]),
         "source_revision": run["source_revision"], "source_fingerprint": run["source_fingerprint"],
@@ -167,12 +176,19 @@ def execute(run):
                     if value.isdigit():
                         db.execute("UPDATE module_runs SET progress=GREATEST(progress,%s) WHERE id=%s AND state='running'",
                                    (min(95, int(value)), run["id"]))
+                stats = out / "control/progress.json"
+                if run["module_id"] == MODULE and stats.is_file() and not stats.is_symlink() and not stats.parent.is_symlink():
+                    db.execute("UPDATE module_runs SET live_statistics=%s WHERE id=%s AND state='running'",
+                               (Jsonb(c.read_json(stats, 4096)), run["id"]))
             status = out / "status.json"
             if status.is_file() and not status.is_symlink():
                 outcome = c.read_json(status, 8192)
                 c.require(outcome.get("exit") == 0, str(outcome.get("error", "Module process failed"))[:500])
                 break
-            c.require(time.monotonic() - started < run["manifest"]["timeout_seconds"] + 20, "Module runner timed out or unavailable")
+            elapsed = time.monotonic() - started
+            c.require(out.is_dir() or elapsed < 60,
+                      "Module runner did not start the job. Check that the runner container is running, then retry.")
+            c.require(elapsed < run["manifest"]["timeout_seconds"] + 20, "Module runner timed out or unavailable")
             time.sleep(0.5)
         pending.mkdir()
         inventory = copy_output(out / "output", pending / "output")

@@ -17,6 +17,9 @@ from psycopg.types.json import Jsonb
 from pydantic import BaseModel, Field
 
 from module_processing.routes import router as module_router
+from module_processing.privacy_routes import router as privacy_router
+from module_processing import privacy_publication
+from privacy_images import MODULE
 from module_processing.publication import PublishedLayer, choose_derivatives, published_image, save_layers
 from portal_auth import (NO_STORE, authenticate, credentials_match, end_session, optional_basic,
                          require_request_header, session_cookie, signed_in, start_session)
@@ -510,10 +513,15 @@ def artifact(survey: UUID, job: UUID, filename: str):
     if filename not in DOWNLOADS and not re.fullmatch(r"images/[0-9]{6}\.jpg", filename):
         raise HTTPException(404)
     with connect() as db:
-        survey_row(db, survey)
+        info = survey_row(db, survey)
         row = db.execute("SELECT 1 FROM jobs WHERE id=%s AND survey=%s AND state='completed'", (job, survey)).fetchone()
         if not row:
             raise HTTPException(404)
+        if info["privacy_module"] == MODULE:
+            if re.fullmatch(r"images/[0-9]{6}\.jpg", filename):
+                return privacy_publication.image_response(db, survey, job, filename)
+            if filename in privacy_publication.EXPORTS:
+                return privacy_publication.export_response(db, survey, job, filename)
     path = run_path(survey, job) / filename
     if not path.is_file():
         raise HTTPException(404)
@@ -544,6 +552,8 @@ def publication(response: Response, row=Depends(published_run)):
                             (row["survey"], row["job"])).fetchall()
     result = {"label": row["label"], "job": row["job"], "layers": row["map_layers"],
               "default_basemap": row["default_basemap"]}
+    if row["privacy_module"] == MODULE:
+        result["protected_photos"] = True
     if layers:
         result["module_layers"] = layers
     return result
@@ -564,7 +574,34 @@ def published_layer(run: UUID, layer: str, response: Response, row=Depends(publi
 
 
 @app.get("/api/v2/published/{slug}/files/{job}/{filename:path}")
-def published_file(job: UUID, filename: str, row=Depends(published_run)):
+def published_file(job: UUID, filename: str, request: Request,
+                   credentials: HTTPBasicCredentials | None = Depends(optional_basic), row=Depends(published_run)):
+    # Recheck policy before allowing a file, including legacy original-image links.
+    with connect() as db:
+        current = db.execute("""SELECT privacy_module,published_job,published_derivative_run,published,
+             publicly_available,map_layers FROM surveys WHERE id=%s AND NOT deleted FOR SHARE""",
+                             (row["survey"],)).fetchone()
+        if not current or not current["published"] or current["published_job"] != job:
+            raise HTTPException(404, "Reload the survey map for the latest publication")
+        if not current["publicly_available"]:
+            authenticate(request, credentials)
+        row = {**row, **current}
+        if row["privacy_module"] == MODULE:
+            if row["map_layers"] == "route" and filename != "route.geojson":
+                raise HTTPException(404)
+            if row["map_layers"] == "points" and filename == "route.geojson":
+                raise HTTPException(404)
+            if re.fullmatch(r"images/[0-9]{6}\.jpg", filename):
+                return privacy_publication.image_response(db, row["survey"], job, filename)
+            if filename in privacy_publication.EXPORTS:
+                return privacy_publication.export_response(db, row["survey"], job, filename,
+                                                           include_route=row["map_layers"] != "points")
+            if filename != "route.geojson":
+                raise HTTPException(404)
+        return legacy_published_file(job, filename, row)
+
+
+def legacy_published_file(job, filename, row):
     if row["job"] != job:
         raise HTTPException(404, "Reload the survey map for the latest run")
     if row["map_layers"] == "route" and filename != "route.geojson":
@@ -585,6 +622,7 @@ def published_file(job: UUID, filename: str, row=Depends(published_run)):
 
 
 app.include_router(module_router, dependencies=[Depends(authenticate)])
+app.include_router(privacy_router, dependencies=[Depends(authenticate)])
 
 
 app.mount("/static", StaticFiles(directory=WEB), name="static")
