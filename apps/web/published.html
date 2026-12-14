@@ -8,17 +8,17 @@
 <link rel="stylesheet" href="/static/style.css">
 <script defer src="/static/vendor/leaflet.js"></script>
 <script defer src="/static/viewer.js"></script>
-<script defer src="/static/published.js"></script>
+<script defer src="/static/published.js?v=2.2.0"></script>
 </head>
 <body>
-<header><h1 id="title">SiteVerum survey</h1><span>Local survey map</span></header>
+<header><h1 id="title">SiteVerum survey</h1><span>Local survey map</span><a id="protected-download" hidden download>Download protected survey</a></header>
 <section class="published">
 <p id="message" role="status"></p>
 <div id="results" hidden>
   <div class="viewer">
     <div id="map" aria-label="Survey map"></div>
     <figure>
-      <img id="photo" alt="Survey photograph">
+      <img id="photo" alt="Survey photo">
       <figcaption id="caption"></figcaption>
       <div class="photo-controls">
         <button id="previous">Previous photo</button>

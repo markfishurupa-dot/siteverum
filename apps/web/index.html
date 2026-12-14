@@ -6,11 +6,13 @@
 <title>SiteVerum</title>
 <link rel="stylesheet" href="/static/vendor/leaflet.css">
 <link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="/static/privacy.css">
 <script defer src="/static/vendor/leaflet.js"></script>
 <script defer src="/static/viewer.js"></script>
-<script defer src="/static/app.js"></script>
+<script defer src="/static/app.js?v=2.2.0"></script>
 <script defer src="/static/modules.js"></script>
 <script defer src="/static/module-publication.js"></script>
+<script defer src="/static/privacy.js"></script>
 </head>
 <body>
 <header class="workspace-header">
@@ -47,7 +49,7 @@
     </span>
   </div>
   <ul id="validation" aria-live="polite"></ul>
-  <form id="process">
+  <form id="process" hidden>
     <label>Sampling <select id="sampling"><option value="gps_fix">GPS fixes</option><option value="time">Time (seconds)</option><option value="distance">Distance (metres)</option></select></label>
     <label>Interval <input id="interval" type="number" min=".1" max="10000" step="any" value="1"></label>
     <label>Maximum GPS accuracy (m) <input id="accuracy" type="number" min=".1" max="10000" step="any" placeholder="Optional"></label>
@@ -69,7 +71,11 @@
     <p class="map-help">Select a photo point to view GPS details or edit its position.</p>
     <div class="viewer">
       <div id="map" aria-label="Survey map" tabindex="0"></div>
-      <figure><img id="photo" alt="Survey photograph"><figcaption id="caption"></figcaption>
+      <figure><div id="privacy-map-notice" class="privacy-map-notice" hidden>
+        <strong>Privacy approval required</strong>
+        <p>Photos protected by Privacy Protection appear on this map after you review and approve them. Open the review to check the redaction and approve each photo.</p>
+        <button type="button" id="privacy-map-review">Review privacy photos</button>
+      </div><img id="photo" alt="Survey photo"><figcaption id="caption"></figcaption>
         <button id="previous">Previous photo</button> <button id="next">Next photo</button> <a id="download-photo" download>Download photo</a>
       </figure>
     </div>
@@ -79,6 +85,7 @@
   <details id="additional-processing" class="additional-processing" hidden>
     <summary><h3 id="module-heading">Additional Processing</h3></summary>
     <form id="module-configuration">
+      <h4>Processing settings</h4>
       <label>Module and version <select id="module-choice"></select></label>
       <div id="pole-model-options" class="module-inline" hidden>
         <label>YOLO model <select id="pole-model-choice"></select></label>
@@ -86,8 +93,11 @@
       </div>
       <ul id="module-parameters" class="module-settings"></ul>
       <details id="module-advanced-settings" hidden>
-        <summary>Advanced settings</summary>
+        <summary>Additional settings</summary>
         <ul id="module-advanced" class="module-settings"></ul>
+        <label id="privacy-selection-label" hidden>Photo numbers (optional; leave empty for all photos)
+          <input id="privacy-selection" placeholder="0, 3, 12" maxlength="10000" pattern="[0-9, ]*">
+        </label>
       </details>
       <div id="module-temporary-option" hidden>
         <div class="module-inline">
@@ -97,6 +107,13 @@
       </div>
       <button id="module-run" disabled>Run module</button>
     </form>
+    <div id="privacy-tools" class="privacy-tools" hidden>
+      <h4>Review and automation</h4>
+      <p id="privacy-readiness" role="status"></p>
+      <button type="button" id="privacy-review-open">Review privacy photos</button>
+      <label><input type="checkbox" id="privacy-automatic"> Process new photos automatically</label>
+    </div>
+    <h4 class="module-history-heading">Processing history</h4>
     <p id="module-status" role="status"></p>
     <ul id="module-runs"></ul>
     <div id="module-result" hidden>
@@ -136,8 +153,9 @@
   </details>
   <details id="module-publication-settings" hidden>
     <summary>Publication privacy and module layers</summary>
-    <div class="module-fields">
+    <div class="module-fields publication-privacy-fields">
       <label>Photo privacy policy <select id="privacy-module"></select></label>
+      <button type="button" class="info-button" id="privacy-policy-info" aria-label="About photo privacy policies" aria-haspopup="dialog">i</button>
       <button type="button" id="save-privacy">Save privacy policy</button>
       <label id="privacy-derivative-label" hidden>Derivative run <select id="privacy-derivative"></select></label>
       <label id="publish-module-layers-label" hidden>Publish approved features from
@@ -166,6 +184,65 @@
 </div>
 </section>
 </main>
+<dialog id="privacy-policy-help"><h2>Photo privacy policy</h2><p><strong>No redaction required</strong> publishes the original survey photos.</p><p><strong>Privacy Protection</strong> publishes only processed and approved protected photos. Other photos stay unavailable to the published map and downloads.</p><form method="dialog"><button>Close</button></form></dialog>
+<dialog id="privacy-review" aria-labelledby="privacy-review-title">
+  <header class="privacy-toolbar">
+    <h2 id="privacy-review-title">Privacy Protection review</h2>
+    <button type="button" id="privacy-close">Close</button>
+  </header>
+  <p id="privacy-review-status" role="status"></p>
+  <div class="privacy-workspace">
+    <section class="privacy-sidebar" aria-label="Photo gallery">
+      <label>Filter <select id="privacy-filter">
+        <option value="all">All photos</option><option value="pending">Not reviewed</option>
+        <option value="approved">Approved</option><option value="empty">No detections</option>
+        <option value="face">Faces</option><option value="license_plate">Licence plates</option>
+        <option value="low">Low confidence</option><option value="manual">Manually adjusted</option>
+        <option value="failed">Failed</option><option value="rejected">Rejected</option>
+        <option value="reprocess">Marked for reprocessing</option><option value="unprocessed">Unprocessed</option>
+      </select></label>
+      <div id="privacy-map" aria-label="Photo locations"></div>
+      <label>Photo <select id="privacy-gallery" size="7"></select></label>
+      <div class="privacy-toolbar">
+        <button type="button" id="privacy-page-back">Previous page</button>
+        <button type="button" id="privacy-page-next">Next page</button>
+      </div>
+    </section>
+    <section id="privacy-photo-panel" aria-label="Photo review" hidden>
+      <div class="privacy-toolbar">
+        <button type="button" id="privacy-previous">Previous photo</button>
+        <button type="button" id="privacy-next">Next photo</button>
+        <button type="button" id="privacy-zoom-out" aria-label="Zoom out">−</button>
+        <button type="button" id="privacy-zoom-in" aria-label="Zoom in">+</button>
+        <label><input type="checkbox" id="privacy-original"> Show original</label>
+      </div>
+      <div id="privacy-viewport" tabindex="0" aria-label="Photo preview">
+        <div id="privacy-stage"><img id="privacy-photo" alt="Survey photo" draggable="false"><div id="privacy-boxes"></div><div id="privacy-draft-box" hidden></div></div>
+      </div>
+      <p id="privacy-photo-status"></p>
+      <form id="privacy-mask-form" class="privacy-toolbar">
+        <label>Mask <select id="privacy-mask"></select></label>
+        <label>Class <select id="privacy-kind"><option value="face">Face</option><option value="license_plate">Licence plate</option></select></label>
+        <label>Left <input name="left" type="number" min="0" required></label>
+        <label>Top <input name="top" type="number" min="0" required></label>
+        <label>Right <input name="right" type="number" min="1" required></label>
+        <label>Bottom <input name="bottom" type="number" min="1" required></label>
+        <div class="privacy-toolbar privacy-mask-actions">
+        <button type="button" id="privacy-draw" aria-pressed="false">Draw box</button>
+        <button>Save mask</button>
+        <button type="button" id="privacy-remove">Remove mask</button>
+        </div>
+      </form>
+      <div class="privacy-toolbar">
+        <button type="button" id="privacy-regenerate">Regenerate</button>
+        <button type="button" id="privacy-approve">Approve</button>
+        <button type="button" id="privacy-reject">Reject</button>
+        <button type="button" id="privacy-reprocess">Mark for reprocessing</button>
+        <button type="button" id="privacy-queue-photo">Select for processing</button>
+      </div>
+    </section>
+  </div>
+</dialog>
 <dialog id="module-manager" aria-labelledby="module-manager-title">
   <div class="about-heading">
     <h2 id="module-manager-title">Modules</h2>

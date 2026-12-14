@@ -45,7 +45,7 @@ On Linux, the repository also includes `bash ./setup.sh`; native-Linux clean-ins
 
 ## Processing modules
 
-SiteVerum 2.1 adds installable ZIP modules, survey quality reports and map review for detection results. The module-enabled Windows setup uses port 18090. See the [illustrated module guides](https://markfishurupa-dot.github.io/siteverum/modules/), [operator guide](docs/modular-processing.md) and [module contract](docs/contracts/streetview-module-api-v1.md).
+SiteVerum 2.2 adds [Privacy Protection installation and illustrated usage guide](docs/privacy-protection.md), an installable module that redacts faces and licence plates before approved photos are published or exported. The module-enabled Windows setup uses port 18090. See the [illustrated module guides](https://markfishurupa-dot.github.io/siteverum/modules/), [operator guide](docs/modular-processing.md) and [module contract](docs/contracts/streetview-module-api-v1.md).
 
 ## Capture and process your first survey
 
