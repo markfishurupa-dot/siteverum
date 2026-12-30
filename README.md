@@ -14,6 +14,8 @@ SiteVerum is an **open-source, self-hosted street-imagery workflow** for road su
 
 The demo is read-only. To upload videos and run processing, install the portal locally.
 
+⭐ **Support SiteVerum:** Star this repository to help more developers discover the project and support its continued development.
+
 ## What you can do
 
 - **Capture on Android:** Record MP4 video and a GPS log, then share the matching files individually or together as a ZIP.
@@ -54,6 +56,21 @@ Extend the portal with installable ZIP modules. Open a processed survey and use 
 | [Privacy Protection](https://markfishurupa-dot.github.io/siteverum/modules/privacy-protection/) | Detects faces and licence plates locally and lets you review and approve redacted photos for publication. Available in the SiteVerum 2.2 preview. |
 
 See the [modules catalog](https://markfishurupa-dot.github.io/siteverum/modules/) for setup, the [operator guide](docs/modular-processing.md) for deployment details, or the [module contract](docs/contracts/streetview-module-api-v1.md) to build your own.
+
+## NVIDIA CUDA and graphics cards
+
+SiteVerum's module-enabled portal can use an NVIDIA CUDA-capable GPU to accelerate **Electrical Poles Detection**. **Privacy Protection** also supports CUDA in the SiteVerum 2.2 preview. The core survey workflow and these detection modules can run on CPU; a GPU is optional. For GPU setup, see the [module operator guide](docs/modular-processing.md) and the [Privacy Protection preview guide](https://github.com/markfishurupa-dot/siteverum/blob/codex/privacy-protection-2.2/docs/privacy-protection.md). Install compatible NVIDIA drivers and configure GPU access for Docker; check the processing log to confirm CUDA is being used.
+
+Examples of desktop NVIDIA cards, from entry level to high end:
+
+| Card | GPU memory | General guidance |
+| --- | --- | --- |
+| [GeForce RTX 4060](https://www.nvidia.com/en-us/geforce/graphics-cards/40-series/rtx-4060-4060ti/) | 8 GB | Entry-level option for detection workflows. |
+| [GeForce RTX 3060 (12 GB)](https://www.nvidia.com/en-us/geforce/graphics-cards/30-series/rtx-3060-3060ti/) | 12 GB | More memory headroom for larger workloads; check the model, as 8 GB variants also exist. |
+| [GeForce RTX 4060 Ti (16 GB)](https://www.nvidia.com/en-us/geforce/graphics-cards/40-series/rtx-4060-4060ti/) | 16 GB | More memory headroom for demanding workloads. |
+| [GeForce RTX 4090](https://www.nvidia.com/en-us/geforce/graphics-cards/40-series/rtx-4090/) | 24 GB | High-end option for larger workloads. |
+
+These are example choices, not a tested compatibility list or a guarantee of performance. Actual memory needs and processing speed depend on the model, image size, settings, and other GPU usage. More VRAM does not necessarily mean a faster card.
 
 ## Capture and process your first survey
 
