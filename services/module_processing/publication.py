@@ -6,7 +6,8 @@ from fastapi import HTTPException
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, ConfigDict, Field
 
-from module_processing import contracts as c
+from module_processing import contracts as c, privacy_publication
+from privacy_images import MODULE
 from module_processing.routes import collection, feature_rows, router
 from module_processing.storage import RESULTS
 from runtime import connect
@@ -36,8 +37,13 @@ def configure_privacy(survey: UUID, policy: PrivacyPolicy):
         ).fetchone():
             raise HTTPException(422, "Install a pre-publication module before requiring it")
         db.execute("""UPDATE surveys SET published_derivative_run=CASE WHEN privacy_module IS DISTINCT FROM %s
-                      THEN NULL ELSE published_derivative_run END,privacy_module=%s WHERE id=%s""",
-                   (policy.required_module, policy.required_module, survey))
+                      THEN NULL ELSE published_derivative_run END,
+                      published=CASE WHEN privacy_module IS DISTINCT FROM %s
+                        AND (privacy_module=%s OR %s=%s) THEN false ELSE published END,
+                      privacy_auto=CASE WHEN %s=%s THEN privacy_auto ELSE false END,
+                      privacy_module=%s WHERE id=%s""",
+                   (policy.required_module, policy.required_module, MODULE, policy.required_module, MODULE,
+                    policy.required_module, MODULE, policy.required_module, survey))
     return {"required_module": policy.required_module}
 
 
@@ -55,6 +61,12 @@ def choose_derivatives(db, survey, job, required, requested):
     if not required:
         if requested:
             raise HTTPException(422, "Set a survey privacy policy before selecting the derivative run")
+        return None
+    if required == MODULE:
+        if requested:
+            raise HTTPException(422, "Privacy Protection uses per-photo approval")
+        if not next(privacy_publication.approved(db, survey, job), None):
+            raise HTTPException(409, "Approve at least one current protected photo before publishing")
         return None
     runs = db.execute("""SELECT r.id FROM module_runs r JOIN modules m USING(module_id,version)
                       WHERE r.survey=%s AND r.source_job=%s AND r.module_id=%s AND r.state='completed'

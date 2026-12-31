@@ -11,7 +11,7 @@ from urllib.request import Request, urlopen
 from uuid import uuid4
 
 ROOT = Path(__file__).resolve().parents[1]
-SETTINGS = dict(line.split("=", 1) for line in (ROOT / "deploy/.env.modules-dev").read_text().splitlines()
+SETTINGS = dict(line.split("=", 1) for line in Path(os.getenv("SV_MODULE_ACCEPTANCE_ENV", ROOT / "deploy/.env.modules-dev")).read_text().splitlines()
                 if line and not line.startswith("#"))
 BASE = f"http://127.0.0.1:{SETTINGS['SV_PORT']}"
 

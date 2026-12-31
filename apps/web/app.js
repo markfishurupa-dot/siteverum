@@ -109,6 +109,8 @@ async function select(id) {
   $("rotation").value = 0;
   $("survey").hidden = false;
   $("results").hidden = true;
+  $("process").hidden = true;
+  $("validation-report").hidden = true;
   $("files").value = "";
   await refresh();
   await catalog();
@@ -118,7 +120,9 @@ async function refresh() {
   const requested = survey;
   const row = await api(base());
   if (requested !== survey) return;
+  const privacyChanged = current && current.id === row.id && current.privacy_module !== row.privacy_module;
   current = row;
+  $("privacy-map-notice").hidden = row.privacy_module !== "privacy-protection";
   const catalogEntry = $("catalog").querySelector('[data-survey="' + requested + '"]');
   if (catalogEntry) updatePublicationDot(catalogEntry, row.publication_state);
   $("title").textContent = row.label;
@@ -197,7 +201,7 @@ async function refresh() {
     $("publish-layers").dataset.survey = requested;
   }
   $("publication").textContent = row.published ? "Unpublish locally" : "Publish locally";
-  if (ready && ready.id !== shownRun) await showRun(ready.id, requested, ready.is_edit);
+  if (ready && (ready.id !== shownRun || privacyChanged)) await showRun(ready.id, requested, ready.is_edit || privacyChanged);
   updateValidationActions();
 }
 function upload(file, target, recording) {
@@ -220,6 +224,8 @@ $("create").onsubmit = action(async () => {
 $("upload").onsubmit = action(async () => {
   const files = Array.from($("files").files);
   const target = base(), recording = selectedRecording;
+  $("process").hidden = true;
+  $("validation-report").hidden = true;
   $("upload-progress").hidden = false;
   try { for (const file of files) await upload(file, target, recording); }
   finally { $("upload-progress").hidden = true; await refresh(); }
@@ -253,11 +259,13 @@ function updateValidationActions() {
   $("validation-report").hidden = busy || !current?.validation;
   $("validation-report").href = base() + "/validation-report";
   $("validation-busy").hidden = !busy;
+  $("process").hidden = !ready;
   $("start").disabled = busy || !ready;
 }
 $("accuracy").oninput = updateValidationActions;
 $("validate").onclick = action(async () => {
-  if (!$("process").reportValidity()) return;
+  if ($("process").hidden && !$("accuracy").validity.valid) $("accuracy").value = "";
+  if (!$("accuracy").reportValidity()) return;
   const target = survey;
   validationPending = target;
   updateValidationActions();

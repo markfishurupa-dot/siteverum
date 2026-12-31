@@ -5,4 +5,5 @@ services:
       args:
         TORCH_CHANNEL: cu128
         TORCH_SUFFIX: +cu128
+        ONNX_RUNTIME: onnxruntime-gpu
     gpus: all

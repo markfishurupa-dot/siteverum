@@ -26,7 +26,7 @@ parameters:
     description: Show frame totals by recording.
 ```
 
-The supported runtimes are `python` and `python-yolo`. Dependency versions are managed by StreetView operators through runtime images. Module requirements files cannot install software. Runtime images fix the dependency environment independently of application containers. A requested `python-yolo` job fails clearly if its runtime is absent. The runner accepts stages `post_processing` and `pre_publication`, and GPU policies `none` and `optional`. The timeout is an integer between 1 and 7200 seconds.
+The supported runtimes are `python`, `python-yolo` and `python-onnx`. Dependency versions are managed by StreetView operators through runtime images. Module requirements files cannot install software. Runtime images fix the dependency environment independently of application containers. A requested `python-yolo` or `python-onnx` job fails clearly if its runtime is absent. The runner accepts stages `post_processing` and `pre_publication`, and GPU policies `none` and `optional`. The timeout is an integer between 1 and 7200 seconds.
 
 Parameters support `integer`, `number`, `boolean` and `string`. Each requires a valid `default`. Numeric definitions can declare `min` and `max`. Add `choices` for an enumeration, `description` for form labels, and `advanced: true` for settings that belong in the advanced section. `parameter_order` can list numeric checks such as `[minimum_distance, "<=", maximum_distance]`. The API rejects unknown or incorrectly typed values. Parameters are transported as JSON.
 

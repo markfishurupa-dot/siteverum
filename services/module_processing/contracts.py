@@ -134,7 +134,7 @@ def validate_manifest(manifest, files):
     require(matches(ID, manifest.get("id")) and matches(VERSION, manifest.get("version")), "Invalid module ID or version")
     for key in ("name", "description"):
         require(isinstance(manifest.get(key), str) and 0 < len(manifest[key]) <= 1000, f"Invalid {key}")
-    require(manifest.get("runtime") in ("python", "python-yolo"), "Unsupported runtime")
+    require(manifest.get("runtime") in ("python", "python-yolo", "python-onnx"), "Unsupported runtime")
     require(manifest.get("stage") in ("post_processing", "pre_publication"), "Unsupported processing stage")
     require(manifest.get("inputs") == ["processed_survey"], "Unsupported inputs")
     outputs = manifest.get("outputs")

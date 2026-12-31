@@ -8,6 +8,7 @@ from pathlib import Path
 from psycopg.types.json import Jsonb
 
 from processor import edits, merge, preflight, process
+from module_processing.privacy import queue_after_extraction
 from runtime import ROOT, connect, run_path, source_groups
 
 log = logging.getLogger("streetview.worker")
@@ -76,6 +77,8 @@ def process_job(row):
                 [(job, artifact.relative_to(output).as_posix(), artifact.stat().st_size)
                  for artifact in output.rglob("*") if artifact.is_file()],
             )
+        if not edit:
+            queue_after_extraction(db, survey, job)
 
 
 def extract_recordings(row, output):

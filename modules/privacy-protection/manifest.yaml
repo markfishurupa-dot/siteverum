@@ -1,0 +1,147 @@
+{
+  "api": "streetview-module-api/v1",
+  "id": "privacy-protection",
+  "name": "Privacy Protection",
+  "version": "1.0.0",
+  "description": "Detect and redact faces and licence plates locally before sharing survey photographs.",
+  "runtime": "python-onnx",
+  "stage": "pre_publication",
+  "inputs": [
+    "processed_survey"
+  ],
+  "outputs": [
+    "image",
+    "report"
+  ],
+  "permissions": [
+    "read_input",
+    "write_output"
+  ],
+  "gpu": "optional",
+  "timeout_seconds": 7200,
+  "entrypoint": "main.py",
+  "model": {
+    "source": "provisioned",
+    "path": "meridian-blur-1.onnx",
+    "sha256": "6622239719386f7cd675f874b43d6f8167529e2fc48f83e63af28efbd1bd95cb",
+    "name": "Meridian Blur 1",
+    "version": "1.0",
+    "revision": "73abead6ef36588c0a2c78b4a6729c7be9294eca",
+    "license": "Apache-2.0",
+    "usage_policy": "https://ordnary.com/legal/technologies/ai-usage-policy",
+    "bytes": 115453962,
+    "url": "https://huggingface.co/ordnaryai/meridian-blur/resolve/73abead6ef36588c0a2c78b4a6729c7be9294eca/meridian-blur-1.onnx"
+  },
+  "parameters": {
+    "preset": {
+      "type": "string",
+      "default": "balanced",
+      "choices": [
+        "fast",
+        "balanced",
+        "high_privacy"
+      ],
+      "description": "Processing preset. Fast skips tiling and may miss small objects."
+    },
+    "faces": {
+      "type": "boolean",
+      "default": true,
+      "description": "Detect faces"
+    },
+    "plates": {
+      "type": "boolean",
+      "default": true,
+      "description": "Detect licence plates"
+    },
+    "method": {
+      "type": "string",
+      "default": "gaussian",
+      "choices": [
+        "gaussian",
+        "pixelate",
+        "solid"
+      ],
+      "description": "Redaction method"
+    },
+    "device": {
+      "type": "string",
+      "default": "auto",
+      "choices": [
+        "auto",
+        "cpu",
+        "cuda"
+      ],
+      "description": "Inference device"
+    },
+    "strength": {
+      "type": "number",
+      "default": -1,
+      "min": -1,
+      "max": 1,
+      "advanced": true,
+      "description": "Redaction strength (-1 uses preset)"
+    },
+    "face_confidence": {
+      "type": "number",
+      "default": -1,
+      "min": -1,
+      "max": 1,
+      "advanced": true,
+      "description": "Minimum face confidence (-1 uses preset)"
+    },
+    "plate_confidence": {
+      "type": "number",
+      "default": -1,
+      "min": -1,
+      "max": 1,
+      "advanced": true,
+      "description": "Minimum licence plate confidence (-1 uses preset)"
+    },
+    "face_padding": {
+      "type": "number",
+      "default": -1,
+      "min": -1,
+      "max": 1,
+      "advanced": true,
+      "description": "Extra face box width and height (-1 uses preset)"
+    },
+    "plate_padding": {
+      "type": "number",
+      "default": -1,
+      "min": -1,
+      "max": 1,
+      "advanced": true,
+      "description": "Extra plate box width and height (-1 uses preset)"
+    },
+    "tile_size": {
+      "type": "integer",
+      "default": -1,
+      "min": -1,
+      "max": 1600,
+      "advanced": true,
+      "description": "Tile size in pixels (-1 uses preset, 0 disables tiling)"
+    },
+    "tile_overlap": {
+      "type": "integer",
+      "default": -1,
+      "min": -1,
+      "max": 600,
+      "advanced": true,
+      "description": "Tile overlap in pixels (-1 uses preset)"
+    },
+    "cpu_threads": {
+      "type": "integer",
+      "default": 2,
+      "min": 1,
+      "max": 4,
+      "advanced": true,
+      "description": "ONNX CPU inference threads"
+    },
+    "reprocess": {
+      "type": "boolean",
+      "default": false,
+      "advanced": true,
+      "description": "Re-run inference, keeping manual masks and corrections"
+    }
+  }
+}

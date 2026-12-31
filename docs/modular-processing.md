@@ -25,6 +25,10 @@ The Compose project is `streetview-v2-modules-dev`. Its database, media, runner 
 
 Uploading the same archive again returns the existing version. If the package has changed, increment its version before installing it. Package identity includes the SHA-256 of its ZIP bytes.
 
+### Privacy Protection
+
+Install the Privacy Protection ZIP to redact faces and licence plates locally and approve protected photo variants for publication. See the [Privacy Protection guide](privacy-protection.md).
+
 ### Electrical poles
 
 Download the [Electrical Poles Detection 1.1.0 package](https://github.com/markfishurupa-dot/siteverum/releases/download/v2.1.0/streetview-poles-detection-1.1.0.zip) and the [default YOLO11s pole checkpoint](https://github.com/markfishurupa-dot/siteverum/releases/download/v2.1.0/pole_yolo11s_best.pt). Put the checkpoint in the provisioned model directory. Replace `C:\path\to` with the directory containing your download.

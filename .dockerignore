@@ -7,5 +7,6 @@
 !deploy/
 !deploy/requirements.txt
 !deploy/requirements-modules-ml.txt
+!deploy/requirements-privacy.txt
 **/__pycache__/
 !LICENSE

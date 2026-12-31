@@ -1,0 +1,33 @@
+#privacy-review { width: min(1100px, 94vw); max-width: 94vw; }
+.privacy-toolbar { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+#privacy-review > header { justify-content: space-between; }
+.privacy-workspace { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(0, 3fr); gap: 1rem; }
+.privacy-sidebar { display: grid; align-content: start; gap: .6rem; }
+#privacy-review select { max-width: 100%; }
+#privacy-gallery { width: 100%; }
+#privacy-map { height: 12rem; background: #e5e7eb; }
+#privacy-viewport { overflow: auto; max-height: 56vh; background: #161b23; margin: .5rem 0; }
+#privacy-stage { position: relative; touch-action: none; cursor: grab; }
+#privacy-stage.drawing { cursor: crosshair; }
+#privacy-photo { display: block; width: 100%; height: auto; user-select: none; }
+#privacy-boxes { position: absolute; inset: 0; pointer-events: none; }
+#privacy-boxes .privacy-box { position: absolute; pointer-events: auto; padding: 0; min-width: 0; min-height: 0;
+  border: 2px solid #22d3ee; background: transparent; border-radius: 0; }
+#privacy-boxes .license_plate { border-color: #fbbf24; }
+#privacy-boxes .selected { outline: 2px solid white; outline-offset: 2px; }
+.drawing #privacy-boxes .privacy-box { pointer-events: none; }
+#privacy-mask-form { margin-bottom: .5rem; }
+#privacy-review [hidden], #privacy-tools[hidden] { display: none; }
+#privacy-mask-form input { width: 5.5rem; }
+@media (max-width: 720px) {
+  .privacy-workspace { grid-template-columns: minmax(0, 1fr); }
+  #privacy-map { height: 7rem; }
+}
+
+.privacy-map-notice { padding: .8rem; margin-bottom: .65rem; background: #e6eff0; border-left: 4px solid #287691; }
+.privacy-map-notice p { margin: .35rem 0 .65rem; }
+.privacy-toolbar label:has(input[type="checkbox"]) { flex-direction: row; align-items: center; }
+#privacy-mask-form { align-items: end; }
+#privacy-mask-form select { min-width: 7rem; }
+.privacy-mask-actions { flex-basis: 100%; }
+#privacy-draft-box { position: absolute; pointer-events: none; border: 2px dashed white; box-shadow: 0 0 0 1px #17292e; background: #22d3ee33; }

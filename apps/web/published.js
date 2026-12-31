@@ -20,6 +20,11 @@
     document.getElementById("title").textContent = survey.label;
     document.title = survey.label + " | SiteVerum";
     document.getElementById("results").hidden = false;
+    const download = document.getElementById("protected-download");
+    if (!routeOnly && survey.protected_photos) {
+      download.href = file("survey.zip");
+      download.hidden = false;
+    }
     const viewer = new SurveyViewer({defaultBasemap: survey.default_basemap});
     viewer.load(points, route, file);
     const overlays = {};

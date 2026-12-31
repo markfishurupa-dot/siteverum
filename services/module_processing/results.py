@@ -9,7 +9,8 @@ from uuid import uuid5
 
 from psycopg.types.json import Jsonb
 
-from module_processing import contracts as c
+from module_processing import contracts as c, privacy
+from privacy_images import MODULE
 
 DEPTH = {"Point": 0, "MultiPoint": 1, "LineString": 1, "MultiLineString": 2, "Polygon": 2, "MultiPolygon": 3}
 
@@ -186,7 +187,10 @@ def register(db, run, inventory, frames, pending):
                   and isinstance(derivative.get("metadata"), dict), "Invalid derivative mapping")
         sequences.add(sequence)
         paths.add(name)
-        image_derivative(inventory[name][0], frames[sequence]["sha256"])
+        if run["module_id"] != MODULE:
+            image_derivative(inventory[name][0], frames[sequence]["sha256"])
         db.execute("INSERT INTO module_derivatives VALUES (%s,%s,%s,%s)",
                    (run["id"], sequence, name, Jsonb(derivative["metadata"])))
+    if run["module_id"] == MODULE:
+        privacy.register_photos(db, run, frames, result, inventory)
     return {key: result[key] for key in ("layers", "statistics", "warnings") if key in result}

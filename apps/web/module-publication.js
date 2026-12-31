@@ -25,7 +25,7 @@ window.publicationControls = (() => {
     derivative.replaceChildren(select("", "Latest completed privacy run"),
       ...privacyRuns.map(run => select(run.id, new Date(run.created).toLocaleString())));
     if (privacyRuns.some(run => run.id === previousDerivative)) derivative.value = previousDerivative;
-    $("privacy-derivative-label").hidden = !activePolicy;
+    $("privacy-derivative-label").hidden = !activePolicy || activePolicy === "privacy-protection";
     const vectorOptions = [];
     for (const run of compatible.filter(run => run.stage === "post_processing" && !run.temporary)) {
       for (const item of run.summary.layers || []) {
@@ -41,7 +41,7 @@ window.publicationControls = (() => {
 
   function surveyChanged(data, job) {
     $("module-publication-settings").hidden = !job;
-    if (surveyId !== data.id || source !== job) {
+    if (surveyId !== data.id || source !== job || selectedPolicy !== data.privacy_module) {
       surveyId = data.id;
       source = job;
       runs = [];
@@ -52,6 +52,7 @@ window.publicationControls = (() => {
     }
   }
 
+  $("privacy-policy-info").onclick = () => $("privacy-policy-help").showModal();
   $("privacy-module").onchange = () => { selectedPolicy = $("privacy-module").value; };
   $("privacy-derivative").onchange = () => { selectedDerivative = $("privacy-derivative").value; };
   $("publish-module-layers").onchange = () => {

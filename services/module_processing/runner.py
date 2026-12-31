@@ -94,6 +94,22 @@ def output_size(output):
     return size
 
 
+def gpu_library_path(scratch):
+    """Expose provisioned CUDA libraries, including Docker Desktop's WSL driver."""
+    paths = list(Path("/opt/yolo/lib").glob("python*/site-packages/nvidia/*/lib"))
+    paths.extend(Path("/opt/yolo/lib").glob("python*/site-packages/torch/lib"))
+    paths.extend(path for path in (Path("/usr/local/cuda/lib64"), Path("/usr/lib/wsl/lib")) if path.is_dir())
+    # Some WSL driver mounts contain the versioned file without its soname link.
+    drivers = sorted(Path("/usr/lib/wsl/drivers").glob("*/libcuda.so.1.1"))
+    if drivers:
+        driver = drivers[0]
+        links = scratch / "cuda-libraries"
+        links.mkdir()
+        (links / "libcuda.so.1").symlink_to(driver)
+        paths.extend((links, driver.parent))
+    return ":".join(map(str, paths))
+
+
 def execute(inbox, target, scratch):
     execution = json.loads((inbox / "execution.json").read_text(encoding="utf-8"))
     out = target / "output"
@@ -110,9 +126,12 @@ def execute(inbox, target, scratch):
         "SV_MODULE_PROGRESS": str(control / "progress"),
         "SV_MODULE_ENABLE_GPU": "1" if execution["gpu"] == "optional" else "0",
     }
-    python = "/opt/yolo/bin/python" if execution["runtime"] == "python-yolo" else sys.executable
+    runtime = execution["runtime"]
+    python = {"python-yolo": "/opt/yolo/bin/python", "python-onnx": "/opt/privacy/bin/python"}.get(runtime, sys.executable)
+    if runtime in {"python-onnx", "python-yolo"}:
+        environment["LD_LIBRARY_PATH"] = gpu_library_path(scratch)
     if not Path(python).is_file():
-        return {"exit": 1, "error": "Build the reviewed python-yolo runtime before running this module"}
+        return {"exit": 1, "error": f"Build the reviewed {runtime} runtime before running this module"}
     with (target / "execution.log").open("wb") as log:
         proc = subprocess.Popen(
             [python, "-u", str(package / execution["entrypoint"]),

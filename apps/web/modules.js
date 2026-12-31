@@ -81,7 +81,7 @@ const modulePortal = (() => {
     const entries = registry.map(version => {
       const m = version.manifest;
       const box = node("article");
-      box.append(node("h3", m.name + " " + version.version), node("p", m.description));
+      box.append(node("h3", m.name + " " + version.version), node("p", m.description.replace(/photograph/gi, "photo")));
       const detail = node("details");
       detail.append(node("summary", "Package details"), node("p",
         [m.stage.replaceAll("_", " "), m.runtime, m.inputs.join(", "), m.outputs.join(", "),
@@ -135,18 +135,31 @@ const modulePortal = (() => {
     ordinary.replaceChildren();
     advanced.replaceChildren();
     $("module-run").disabled = !item;
+    $("module-run").textContent = item?.module_id === "privacy-protection" ? "Process privacy photos" : "Run module";
+    $("module-advanced-settings").open = false;
     $("module-advanced-settings").hidden = true;
     $("pole-model-options").hidden = item?.module_id !== "poles-detection" || !item.manifest.custom_checkpoint;
     $("module-temporary-option").hidden = item?.manifest.stage !== "post_processing" ||
       !item.manifest.outputs.includes("vector");
+    $("privacy-selection-label").hidden = item?.module_id !== "privacy-protection";
     if (!item) return;
-    for (const [name, spec] of Object.entries(item.manifest.parameters)) {
+    const parameters = Object.entries(item.manifest.parameters);
+    if (item.module_id === "privacy-protection") {
+      const order = ["preset", "device", "method", "faces", "plates"];
+      parameters.sort(([a], [b]) => (order.includes(a) ? order.indexOf(a) : 99) -
+        (order.includes(b) ? order.indexOf(b) : 99));
+    }
+    for (const [name, spec] of parameters) {
       const label = node("label");
       label.append(node("span", spec.description || name.replaceAll("_", " ")));
       let field = node("input");
       if (spec.choices) {
         field = node("select");
-        field.append(...spec.choices.map(value => option(value, labels[value]?.[0] || (value === "" ? "All classes" : value))));
+        const privacyLabels = {auto: "Automatic", cuda: "NVIDIA GPU", cpu: "CPU",
+          fast: "Fast", balanced: "Balanced", high_privacy: "High privacy", gaussian: "Gaussian blur",
+          pixelate: "Pixelate", solid: "Solid mask"};
+        field.append(...spec.choices.map(value => option(value, labels[value]?.[0] ||
+          (item.module_id === "privacy-protection" ? privacyLabels[value] : null) || (value === "" ? "All classes" : value))));
       } else if (spec.type === "boolean") {
         field.type = "checkbox";
         field.checked = spec.default;
@@ -158,6 +171,8 @@ const modulePortal = (() => {
         field.required = true;
       }
       field.name = name;
+      if (item.module_id === "privacy-protection" && name === "device")
+        field.title = "Automatic prefers NVIDIA CUDA and falls back to CPU when unavailable.";
       field.value = spec.default;
       label.append(field);
       const row = node("li");
@@ -183,6 +198,7 @@ const modulePortal = (() => {
     if (enabled.some(version => key(version) === previous)) $("module-choice").value = previous;
     configure();
     if (window.publicationControls) window.publicationControls.modules(registry, rows);
+    window.privacyPortal?.attach(context, registry);
   }
   $("module-choice").onchange = configure;
 
@@ -203,10 +219,11 @@ const modulePortal = (() => {
         {version: item.version, parameters,
           temporary: !$("module-temporary-option").hidden && $("module-temporary").checked,
           pole_model: $("pole-model-options").hidden ? null : $("pole-model-choice").value || null,
-          request_key: crypto.randomUUID()});
+          request_key: crypto.randomUUID(), ...window.privacyPortal?.selection(item.module_id)});
       if (context === requested) {
         $("module-status").textContent = "Module run queued.";
         await refreshRuns();
+        if (item.module_id === "privacy-protection") await refresh();
       }
     } finally {
       submit.disabled = false;
@@ -223,7 +240,10 @@ const modulePortal = (() => {
     const items = rows.map(run => {
       const item = node("li");
       const name = registry.find(version => key(version) === key(run))?.manifest.name || run.module_id;
-      const description = [name, run.version, run.model_name, run.state, new Date(run.created).toLocaleString(),
+      const statistics = run.summary?.statistics || run.live_statistics;
+      const partial = run.module_id === "privacy-protection" && !!statistics?.failed;
+      const state = partial && run.state === "completed" ? (statistics.failed === statistics.total ? "Failed" : "Partially completed") : run.state;
+      const description = [name, run.version, run.model_name, state, new Date(run.created).toLocaleString(),
         run.temporary ? (run.expired ? "Temporary results expired" : "Temporary results") : "",
         run.stale && run.state === "completed" ? "Previous result" : ""].filter(Boolean).join(" | ");
       item.append(node("span", description));
@@ -237,6 +257,14 @@ const modulePortal = (() => {
           await refreshRuns();
         })));
       }
+      if (run.module_id === "privacy-protection" && statistics) {
+        item.append(node("p", [statistics.model, statistics.device?.toUpperCase(),
+          (statistics.processed + statistics.reused) + "/" + statistics.total + " ready",
+          statistics.remaining + " remaining", statistics.failed + " failed", statistics.faces + " faces",
+          statistics.license_plates + " licence plates", statistics.elapsed_seconds + " s elapsed",
+          statistics.eta_seconds ? statistics.eta_seconds + " s remaining estimate" : null,
+          statistics.warning].filter(Boolean).join(" · ")));
+      }
       if (run.error) item.append(node("p", run.error));
       if (run.state === "completed" && !run.expired) item.append(button("Open results", status(() => openResult(run))));
       item.append(button("Logs", status(async () => {
@@ -248,6 +276,7 @@ const modulePortal = (() => {
     });
     $("module-runs").replaceChildren(...items);
     if (window.publicationControls) window.publicationControls.modules(registry, rows);
+    window.privacyPortal?.runs(rows);
   }
   $("module-temporary-info").onclick = () => $("module-temporary-help").showModal();
   function goToMap() {
@@ -293,6 +322,7 @@ const modulePortal = (() => {
 
   function detach() {
     context = undefined;
+    window.privacyPortal?.detach();
     rows = [];
     clearResult();
     $("additional-processing").hidden = true;

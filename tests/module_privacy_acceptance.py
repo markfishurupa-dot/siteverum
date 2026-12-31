@@ -1,6 +1,7 @@
 
 """Fail-closed public photo serving and reviewed vector snapshot integration checks."""
 import argparse
+import os
 import subprocess
 from pathlib import Path
 from uuid import uuid4
@@ -55,7 +56,8 @@ def main():
         redacted = request(image, auth=False, binary=True)
         assert redacted != original and redacted.startswith(b"\xff\xd8")
         derivative = "/media/streetview/modules/results/" + complete.rsplit("/", 1)[-1] + "/output/redacted/000000.jpg"
-        command = ["docker", "exec", "streetview-v2-modules-dev-module-broker-1", "mv"]
+        command = ["docker", "exec", os.getenv("SV_MODULE_ACCEPTANCE_BROKER",
+                                                    "streetview-v2-modules-dev-module-broker-1"), "mv"]
         subprocess.run([*command, derivative, derivative + ".test-missing"], check=True)
         try:
             request(image, auth=False, binary=True, status=404)

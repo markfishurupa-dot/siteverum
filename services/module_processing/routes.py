@@ -17,7 +17,8 @@ from fastapi.responses import FileResponse, Response
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, ConfigDict, Field
 
-from module_processing import contracts as c
+from module_processing import contracts as c, privacy
+from privacy_images import MODULE
 from module_processing.storage import PACKAGES, POLE_MODELS, TEMP_SECONDS, package_path, result_root
 from runtime import connect
 from processor.module_exports import write_layer_geopackage
@@ -25,7 +26,10 @@ from processor.module_exports import write_layer_geopackage
 router = APIRouter(prefix="/api/v2")
 
 RUN_QUERY = f"""
-    SELECT r.*,m.sha256,p.name AS model_name,p.sha256 AS model_sha256,j.fingerprint AS source_fingerprint,m.manifest->>'stage' AS stage,
+    SELECT r.*,CASE
+      WHEN r.module_id=\'privacy-protection\' AND r.state=\'completed\' AND (r.summary->\'statistics\'->>\'failed\')::int > 0
+      THEN CASE WHEN r.summary->\'statistics\'->>\'failed\'=r.summary->\'statistics\'->>\'total\' THEN \'failed\' ELSE \'partially_completed\' END
+      ELSE r.state END AS outcome,m.sha256,p.name AS model_name,p.sha256 AS model_sha256,j.fingerprint AS source_fingerprint,m.manifest->>'stage' AS stage,
     CASE WHEN r.temporary AND r.state='completed' THEN
       r.finished + {TEMP_SECONDS} * interval '1 second' END AS expires_at,
     (r.temporary AND r.state='completed' AND r.finished <= now() - {TEMP_SECONDS} * interval '1 second') AS expired,
@@ -213,6 +217,7 @@ class RunRequest(BaseModel):
     temporary: bool = False
     pole_model: UUID | None = None
     request_key: str | None = Field(default=None, min_length=1, max_length=120)
+    photos: list[int] | None = Field(default=None, min_length=1, max_length=20000)
 
 
 @router.post("/surveys/{survey}/modules/{module_id}/runs", status_code=202)
@@ -226,6 +231,8 @@ def enqueue(survey: UUID, module_id: str, data: RunRequest):
                              (module_id, data.version)).fetchone()
         if not package:
             raise HTTPException(404, "Module version not found")
+        if module_id != MODULE and data.photos is not None:
+            raise HTTPException(422, "Only Privacy Protection supports photo selection")
         if data.pole_model is not None:
             if module_id != "poles-detection" or not package["manifest"].get("custom_checkpoint"):
                 raise HTTPException(422, "This module version does not support custom checkpoints")
@@ -237,6 +244,9 @@ def enqueue(survey: UUID, module_id: str, data: RunRequest):
             config = c.parameters(package["manifest"], data.parameters)
         except c.ContractError as exc:
             raise HTTPException(422, str(exc)) from exc
+        if module_id == MODULE:
+            return get_run(db, privacy.queue(db, survey, current["source_revision"], package, config,
+                                              data.photos, data.request_key))
         if data.request_key:
             previous = db.execute("SELECT id,version,configuration,temporary,pole_model FROM module_runs WHERE survey=%s AND module_id=%s AND requested_key=%s",
                                   (survey, module_id, data.request_key)).fetchone()

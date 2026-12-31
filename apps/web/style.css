@@ -178,3 +178,17 @@ button, .button-link { white-space: nowrap; }
 #login-form { flex-direction: column; align-items: stretch; }
 #login-form button { align-self: flex-start; }
 #login-status:empty { display: none; }
+
+.publication-privacy-fields { align-items: end; }
+.publication-privacy-fields .info-button { align-self: end; margin-bottom: .35rem; }
+#module-configuration { padding: 1rem; background: #f6f9f9; border: 1px solid #ccd7da; border-radius: 8px; }
+#module-configuration > label:first-child { font-weight: 600; }
+#module-run { margin-top: 1rem; }
+.privacy-tools { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; padding: .9rem 0; border-bottom: 1px solid #ccd7da; }
+.privacy-tools p { flex-basis: 100%; margin: 0; }
+.privacy-tools h4 { flex-basis: 100%; margin: 0; }
+.privacy-tools label { flex-direction: row; align-items: center; }
+.module-history-heading { margin: 1rem 0 .5rem; }
+#module-configuration h4 { margin: 0 0 .75rem; }
+#module-advanced-settings { padding-block: .75rem; border-block: 1px solid #ccd7da; }
+#privacy-selection-label { margin-top: .75rem; }

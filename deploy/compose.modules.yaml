@@ -3,6 +3,7 @@ services:
   api:
     volumes:
       - module-output:/outbox:ro
+      - ./module-models:/models:ro
   module-broker:
     build:
       context: ..

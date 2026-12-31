@@ -2,3 +2,4 @@ fastapi==0.141.1
 uvicorn==0.52.4
 psycopg[binary]==3.3.5
 PyYAML==6.0.3
+Pillow==12.2.0
